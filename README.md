@@ -242,7 +242,7 @@ The installer automatically detects gbl_root_canoe environments and provides spe
 
 ## 🚀 Installation
 
-1. Download the latest `Sound_And_Emoji_IOS.zip` from [Releases](https://github.com/antoniomalheirs/Sound_And_Emoji_IOS/releases)
+1. Download the latest `Sound_And_Emoji_IOS_<VERSION>.zip` from [Releases](https://github.com/SunW1011/Sound_And_Emoji_IOS/releases)
 2. Open your root manager (**Magisk Manager**, **KernelSU Manager**, or **APatch**)
 3. Flash the `.zip` via the **Modules** → **Install from storage** option
 4. **Reboot** your device
@@ -515,7 +515,7 @@ Telegram has its own emoji rendering system that can be configured in-app. Check
 
 The module supports in-app updates via the `updateJson` mechanism. Your root manager will automatically check for new versions.
 
-**Update URL:** `https://raw.githubusercontent.com/antoniomalheirs/Sound_And_Emoji_IOS/main/update_metada/update.json`
+**Update URL:** `https://raw.githubusercontent.com/SunW1011/Sound_And_Emoji_IOS/main/update.json`
 
 ---
 
@@ -838,3 +838,7 @@ See the full changelog at [`update_metada/CHANGELOG.md`](update_metada/CHANGELOG
 <p align="center">
   ⭐ If this module improved your Android experience, consider giving the repo a star!
 </p>
+
+### Build on Termux
+
+Run `sh scripts/package.sh` with Python 3 installed to build the installation ZIP.

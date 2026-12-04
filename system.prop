@@ -1,11 +1,16 @@
-# Sound configuration for Android (Global override)
-# These properties tell Android's AudioManager and SystemUI which files to use.
-#
-# NOTE: On Android 14/15/16, these may be overwritten during boot.
-# The module also force-sets them via resetprop in service.sh and
-# boot-completed.sh as a fallback. This file is kept for backwards
-# compatibility with older Android versions where it works reliably.
-
 ro.config.ringtone=IOSDefaultRingtone.ogg
 ro.config.notification_sound=IOSDefaultMessageNotification.ogg
 ro.config.alarm_alert=IOSDefaultAlarm.ogg
+ro.config.lock_sound=/product/media/audio/ui/Lock.ogg
+ro.config.unlock_sound=/product/media/audio/ui/Unlock.ogg
+ro.config.trusted_sound=/product/media/audio/ui/Trusted.ogg
+ro.config.low_battery_sound=/product/media/audio/ui/LowBattery.ogg
+ro.config.charging_started_sound=/product/media/audio/ui/ChargingStarted.ogg
+ro.config.charging_stopped_sound=/product/media/audio/ui/ChargingStopped.ogg
+ro.config.wireless_charging_started_sound=/product/media/audio/ui/ChargingStarted.ogg
+ro.config.sound_fx_key=/product/media/audio/ui/KeypressStandard.ogg
+ro.config.sound_fx_keypress_standard=/product/media/audio/ui/KeypressStandard.ogg
+ro.config.sound_fx_keypress_spacebar=/product/media/audio/ui/KeypressSpacebar.ogg
+ro.config.sound_fx_keypress_delete=/product/media/audio/ui/KeypressDelete.ogg
+ro.config.sound_fx_keypress_return=/product/media/audio/ui/KeypressReturn.ogg
+ro.config.sound_fx_keypress_invalid=/product/media/audio/ui/KeypressInvalid.ogg

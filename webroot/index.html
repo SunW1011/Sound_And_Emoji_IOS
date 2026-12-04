@@ -1,5 +1,140 @@
-<html>
-    <head>
-        <meta http-equiv="refresh" content="0.001;URL=https://github.com/antoniomalheirs/Sound_And_Emoji_IOS">
-    </head>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Sound &amp; Emoji iOS</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="app-header">
+      <div class="brand">
+        <h1>Sound &amp; Emoji iOS</h1>
+        <small id="version">V3.1.1</small>
+      </div>
+      <div class="header-controls">
+        <div class="language" role="group" aria-label="Language">
+          <button type="button" lang="vi" data-language="vi" aria-label="Tiếng Việt">VI</button>
+          <button type="button" lang="en" data-language="en" aria-label="English">EN</button>
+        </div>
+        <button class="refresh" type="button" data-action="status" aria-label="Kiểm tra lại"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5 M20 12a8 8 0 1 0-2 5"/></svg></button>
+      </div>
+    </header>
+
+    <section class="surface hero" aria-labelledby="hero-title">
+      <div aria-live="polite">
+        <div class="status-pill" id="hero-status"><span id="status-dot" aria-hidden="true"></span><span id="status-label"></span></div>
+        <h2 id="hero-title"></h2>
+        <p id="device-line"></p>
+        <div class="status-error" id="status-error" hidden>
+          <div><strong data-t="statusFailed"></strong><small id="status-detail"></small></div>
+          <button class="pill-button" type="button" data-action="status"><span data-t="retry"></span></button>
+        </div>
+      </div>
+      <p class="notice" id="guard" data-t="guardBody" hidden></p>
+      <div class="checks">
+        <div class="check">
+          <div class="check-top"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10h.01 M16 10h.01 M8 15c2 3 6 3 8 0 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/></svg><span class="dot" id="emoji-dot"></span></div>
+          <strong class="measure" id="emoji-value">—</strong>
+          <span class="check-label">iOS Emoji</span>
+          <span class="verdict" id="emoji-status">—</span>
+        </div>
+        <div class="check">
+          <div class="check-top"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4 M8 7v10 M12 4v16 M16 7v10 M20 10v4"/></svg><span class="dot" id="audio-dot"></span></div>
+          <strong class="measure" id="audio-value">—</strong>
+          <span class="check-label">iOS Audio</span>
+          <span class="verdict" id="audio-status">—</span>
+        </div>
+        <div class="check">
+          <div class="check-top"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18 M12 6v14 M8 20h8 M3 6v3 M21 6v3"/></svg><span class="dot" id="sf_pro-dot"></span></div>
+          <strong class="measure" id="sf_pro-value">—</strong>
+          <span class="check-label">SF Pro</span>
+          <span class="verdict" id="sf_pro-status">—</span>
+        </div>
+      </div>
+      <button type="button" class="reload" id="reload-row" data-action="reload-nomount" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5 M20 12a8 8 0 1 0-2 5"/></svg><span data-t="reload"></span></button>
+    </section>
+
+    <section aria-labelledby="actions-title">
+      <h2 class="section-label" id="actions-title" data-t="actionsTitle"></h2>
+      <div class="surface action-list">
+        <div class="action-group">
+          <div class="row">
+            <span class="action-icon patch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l9-9 4 4-9 9H4z M17 3v4 M15 5h4 M21 10v4 M19 12h4"/></svg></span>
+            <div class="row-copy"><span data-t="patch"></span><small>Meta, Gboard, Messages</small></div>
+            <button class="pill-button" type="button" data-action="patch-apps" disabled><span data-t="run"></span></button>
+          </div>
+          <div class="result" id="patch-result" aria-live="polite" hidden>
+            <strong id="patch-summary"></strong>
+            <ul id="patch-details"></ul>
+          </div>
+        </div>
+        <div class="action-group">
+          <div class="row">
+            <span class="action-icon cache"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5"/></svg></span>
+            <div class="row-copy"><span data-t="clear"></span><small data-t="clearHelp"></small></div>
+            <button class="pill-button" type="button" data-action="clear-cache" disabled><span data-t="clean"></span></button>
+          </div>
+        </div>
+        <div class="action-group">
+          <div class="row">
+            <span class="action-icon export"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12 m-4-4 4 4 4-4 M5 16v4h14v-4"/></svg></span>
+            <div class="row-copy"><span data-t="export"></span><small data-t="exportHelp"></small></div>
+            <button class="pill-button" type="button" data-action="export-diag" disabled><span data-t="exportButton"></span></button>
+          </div>
+          <div class="result path-row" id="export-result" hidden>
+            <input id="report-path" type="text" readonly dir="ltr" spellcheck="false">
+            <button type="button" class="pill-button copy" id="copy" data-t="copy"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="settings-title">
+      <h2 class="section-label" id="settings-title" data-t="settingsTitle"></h2>
+      <div class="surface settings">
+        <label class="row setting">
+          <span class="row-copy"><span data-t="autoPatch"></span><small data-t="autoPatchHelp"></small></span>
+          <input class="toggle" type="checkbox" role="switch" data-key="AUTO_PATCH_APPS" disabled>
+        </label>
+        <label class="row setting">
+          <span class="row-copy"><span data-t="watcher"></span><small><span data-t="watcherHelp"></span> <span class="pid" id="watcher-pid" hidden></span></small></span>
+          <input class="toggle" type="checkbox" role="switch" data-key="WATCHER_DAEMON" disabled>
+        </label>
+        <details class="advanced">
+          <summary class="row"><span class="row-copy"><span data-t="advanced"></span><small data-t="advancedHelp"></small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
+        <label class="row setting">
+          <span class="row-copy"><span data-t="lockFonts"></span><small data-t="lockFontsHelp"></small></span>
+          <input class="toggle" type="checkbox" role="switch" data-key="LOCK_DYNAMIC_FONTS" disabled>
+        </label>
+        <label class="row setting">
+          <span class="row-copy"><span data-t="gmsFonts"></span><small data-t="gmsFontsHelp"></small></span>
+          <input class="toggle" type="checkbox" role="switch" data-key="DISABLE_GMS_FONTS" disabled>
+        </label>
+        <label class="row setting">
+          <span class="row-copy"><span data-t="debug"></span><small data-t="debugHelp"></small></span>
+          <input class="toggle" type="checkbox" role="switch" data-key="DEBUG_LOG" disabled>
+        </label>
+        </details>
+      </div>
+    </section>
+    <footer>SentinelData x SunW1011 <span aria-hidden="true">•</span> <a href="https://github.com/SunW1011/Sound_And_Emoji_IOS" title="SunW1011/Sound_And_Emoji_IOS">GitHub ↗</a></footer>
+    <noscript>WebUI cần JavaScript. JavaScript is required.</noscript>
+  </main>
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-help">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-help"></p>
+      <div class="sheet-actions">
+        <button value="cancel" class="pill-button" data-t="cancel" autofocus></button>
+        <button value="enable" class="pill-button confirm-button" data-t="enable"></button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast-zone" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
 </html>

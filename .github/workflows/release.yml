@@ -1,0 +1,53 @@
+name: Release module
+on:
+  push:
+    tags: ['V*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: module-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'SunW1011/Sound_And_Emoji_IOS'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify scripts, assets and OTA metadata
+        run: |
+          find . -path './.git' -prune -o \( -name '*.sh' -o -name update-binary \) -type f -exec sh -c 'for script do sh -n "$script" || exit; done' sh {} +
+          find webroot -name '*.js' -type f -exec node --check {} +
+          if grep -R -n 'innerHTML' webroot; then exit 1; fi
+          test "$(wc -l < scripts/assets.sha256)" -eq 54
+          test "$(find system -type f \( -name '*.ogg' -o -name '*.ttf' \) | wc -l)" -eq 54
+          sha256sum -c scripts/assets.sha256
+          sh scripts/sync_fork_meta.sh
+          git diff --exit-code -- module.prop update.json
+          version="$(sed -n 's/^version=//p' module.prop)"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$version" = "$GITHUB_REF_NAME"; fi
+      - name: Package and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sh scripts/package.sh
+          version="$(sed -n 's/^version=//p' module.prop)"
+          asset="Sound_And_Emoji_IOS_${version}.zip"
+          unzip -tq "$asset"
+          remote_tag="$(git ls-remote origin "refs/tags/$version")"
+          if [ -n "$remote_tag" ]; then
+            git fetch origin "refs/tags/$version"
+            test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
+          fi
+          if gh release view "$version" >/dev/null 2>&1; then
+            gh release edit "$version" --title "$version" --notes-file CHANGELOG.md
+            gh release upload "$version" "$asset" --clobber
+          else
+            gh release create "$version" "$asset" --target "$GITHUB_SHA" --title "$version" --notes-file CHANGELOG.md
+          fi
