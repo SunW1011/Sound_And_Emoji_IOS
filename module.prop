@@ -1,7 +1,7 @@
 id=Sound_And_Emoji_IOS
 name=Sound & Emoji iOS
-version=V3.1.1
-versionCode=311
+version=V3.2.0
+versionCode=320
 author=SentinelData x SunW1011
 description=iOS Sounds, Emoji & SF Pro Display optimized for KernelSU Next & NoMount
 updateJson=https://raw.githubusercontent.com/SunW1011/Sound_And_Emoji_IOS/main/update.json

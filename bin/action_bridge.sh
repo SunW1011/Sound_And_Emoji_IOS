@@ -76,6 +76,57 @@ prepare_metamodule_json() {
     metamodule_json=$metamodule_json',"injected_files":'$INJECTED_FILES',"rule_count":'$RULE_COUNT',"rules_available":'$rules_available',"uid_exceptions_count":'$UID_EXCEPTIONS'}'
 }
 
+meta_status_json() {
+    status_installed=0 status_patched=0 status_locked=0 status_apps=
+    meta_sweep_junk count || true
+    for status_pkg in $META_STATUS_PACKAGES; do
+        app_installed=false app_state=not_installed app_mode=none app_size=0
+        app_locked=false app_mcs=false app_has_font=false app_has_stock=false
+        for status_user in /data/user/*; do
+            user_id_valid "${status_user##*/}" || continue
+            status_dir=$status_user/$status_pkg
+            safe_dir "$status_dir" || continue
+            app_installed=true
+            for status_sub in $META_FONT_DIRS; do
+                font_status=$(
+                    meta_enter "$status_dir" "$status_sub" || exit 1
+                    [ -f ./FacebookEmoji.ttf ] && [ ! -L ./FacebookEmoji.ttf ] || exit 1
+                    status_ctx=$(meta_context_for "$status_sub")
+                    meta_inspect ./FacebookEmoji.ttf "$status_ctx"
+                    printf '%s %s %s %s' "$META_MODE" "$META_SIZE" "$META_LOCKED" "$META_MCS"
+                ) || continue
+                read -r status_mode status_size status_lock status_mcs <<FONT
+$font_status
+FONT
+                if [ "$app_has_font" = false ]; then
+                    app_has_font=true
+                    app_mode=$status_mode app_size=$status_size app_locked=$status_lock app_mcs=$status_mcs
+                fi
+                if [ "$status_mode" = stock ]; then
+                    app_has_stock=true app_mode=stock app_size=$status_size
+                fi
+                [ "$status_lock" = true ] || app_locked=false
+                [ "$status_mcs" = true ] || app_mcs=false
+            done
+        done
+        if [ "$app_installed" = true ]; then
+            status_installed=$((status_installed + 1))
+            app_state=missing
+            if [ "$app_has_stock" = true ]; then
+                app_state=stock
+            elif [ "$app_has_font" = true ]; then
+                app_state=patched
+                status_patched=$((status_patched + 1))
+            fi
+            if [ "$app_locked" = true ]; then status_locked=$((status_locked + 1)); fi
+        fi
+        app_label=$(json_string "$(meta_app_label "$status_pkg")")
+        status_apps="$status_apps${status_apps:+,}"'{"package":"'"$status_pkg"'","label":'"$app_label"',"installed":'"$app_installed"',"state":"'"$app_state"'","mode_detected":"'"$app_mode"'","size_bytes":'"$app_size"',"locked":'"$app_locked"',"selinux_mcs_ok":'"$app_mcs"'}'
+    done
+    printf '{"installed_count":%s,"patched_count":%s,"locked_count":%s,"junk_dirs_count":%s,"apps":[%s]}' \
+        "$status_installed" "$status_patched" "$status_locked" "$META_JUNK_COUNT" "$status_apps"
+}
+
 status_snapshot() {
     config_load
     device_info
@@ -102,13 +153,14 @@ status_snapshot() {
     encode_json_string "$HYPEROS_VERSION"; json_hyperos=$JSON_STRING
     prepare_metamodule_json
     prepare_verification_json
-    printf '%s%s%s%s%s%s\n' \
+    printf '%s%s%s%s%s%s%s\n' \
         '{"ok":true,"module_version":'"$json_version" \
         ',"device":{"model":'"$json_model"',"android":'"$json_android"',"api":'"$api"',"is_hyperos":'"$IS_HYPEROS"',"hyperos_version":'"$json_hyperos"',"mifont_overlay_disabled":'"$MIFONT_DISABLED"'}' \
         ',"metamodule":'"$metamodule_json" \
         ',"verification":'"$verification_json" \
+        ',"meta_apps":'"$(meta_status_json)" \
         ',"runtime":{"watcher_running":'"$running_json"',"watcher_pid":'"$detected_pid"',"dynamic_fonts_locked":'"$locked_json"'}' \
-        ',"config":{"AUTO_PATCH_APPS":'"$AUTO_PATCH_APPS"',"WATCHER_DAEMON":'"$WATCHER_DAEMON"',"LOCK_DYNAMIC_FONTS":'"$LOCK_DYNAMIC_FONTS"',"DISABLE_GMS_FONTS":'"$DISABLE_GMS_FONTS"',"DEBUG_LOG":'"$DEBUG_LOG"'}}'
+        ',"config":{"AUTO_PATCH_APPS":'"$AUTO_PATCH_APPS"',"WATCHER_DAEMON":'"$WATCHER_DAEMON"',"META_PATCH_MODE":"'"$META_PATCH_MODE"'","LOCK_META_EMOJI":'"$LOCK_META_EMOJI"',"LOCK_DYNAMIC_FONTS":'"$LOCK_DYNAMIC_FONTS"',"DISABLE_GMS_FONTS":'"$DISABLE_GMS_FONTS"',"DEBUG_LOG":'"$DEBUG_LOG"'}}'
 }
 
 apply_flag() {
@@ -123,16 +175,22 @@ apply_flag() {
 
 set_config() {
     cfg_name=$1 cfg_requested=$2
-    case "$cfg_requested" in 0|1) ;; *) fail invalid_value 'Use 0 or 1.' ;; esac
     case "$cfg_name" in
-        AUTO_PATCH_APPS|WATCHER_DAEMON|LOCK_DYNAMIC_FONTS|DISABLE_GMS_FONTS|DEBUG_LOG) ;;
+        META_PATCH_MODE)
+            case "$cfg_requested" in replace|dummy) ;; *) fail invalid_value 'Use replace or dummy.' ;; esac
+            cfg_value_json=$(json_string "$cfg_requested")
+            ;;
+        AUTO_PATCH_APPS|WATCHER_DAEMON|LOCK_META_EMOJI|LOCK_DYNAMIC_FONTS|DISABLE_GMS_FONTS|DEBUG_LOG)
+            case "$cfg_requested" in 0|1) ;; *) fail invalid_value 'Use 0 or 1.' ;; esac
+            cfg_value_json=$cfg_requested
+            ;;
         *) fail invalid_key 'Unknown configuration key.' ;;
     esac
     require_mutation_lock
     config_load
-    # Indirect access uses only the five names validated above.
+    # Indirect access uses only the validated configuration names.
     eval 'cfg_previous=$'"$cfg_name"
-    if [ "$cfg_previous" != "$cfg_requested" ]; then
+    if [ "$cfg_previous" != "$cfg_requested" ] || [ ! -f "$CONFIG_FILE" ]; then
         if ! apply_flag "$cfg_name" "$cfg_requested"; then
             apply_flag "$cfg_name" "$cfg_previous" ||
                 fail rollback_failed 'The change failed and the previous runtime state could not be fully restored.'
@@ -145,12 +203,15 @@ set_config() {
             fail save_failed 'The configuration could not be saved. Runtime changes were reverted.'
         fi
     fi
+    if [ "$cfg_name:$cfg_requested" = LOCK_META_EMOJI:0 ] && ! restore_meta_fonts unlock; then
+        fail unlock_failed 'LOCK_META_EMOJI=0 was saved, but some fonts could not be unlocked. Run this action again to retry.'
+    fi
     cfg_pid=$(watcher_pid) || cfg_pid=null
     cfg_running=false cfg_locked=false
     [ "$cfg_pid" = null ] || cfg_running=true
     if dynamic_fonts_locked; then cfg_locked=true; fi
     printf '{"ok":true,"key":"%s","value":%s,"requires_reboot":false,"runtime":{"watcher_running":%s,"watcher_pid":%s,"dynamic_fonts_locked":%s}}\n' \
-        "$cfg_name" "$cfg_requested" "$cfg_running" "$cfg_pid" "$cfg_locked" >&3
+        "$cfg_name" "$cfg_value_json" "$cfg_running" "$cfg_pid" "$cfg_locked" >&3
 }
 
 reload_nomount() {
@@ -210,6 +271,7 @@ export_diag() {
         for audio_prop in ro.config.ringtone ro.config.notification_sound ro.config.alarm_alert ro.config.lock_sound; do
             printf '%s=%s\n' "$audio_prop" "$(prop "$audio_prop")"
         done
+        printf '\n[Meta Apps Status]\n%s\n' "$(meta_status_json)"
         printf '\n[end]\n'
     } > "$diag_temp"; then
         fail export_failed 'Could not write the diagnostic report.'
@@ -225,20 +287,25 @@ uptime_ms() {
 }
 
 patch_apps_json() {
-    patch_start=$(uptime_ms)
+    patch_start=$(uptime_ms) || patch_start=0
     patch_ok=true
     patch_apps manual || patch_ok=false
-    patch_end=$(uptime_ms)
+    patch_end=$(uptime_ms) || patch_end=$patch_start
     {
         printf '{"ok":%s,' "$patch_ok"
         if [ "$patch_ok" = false ]; then printf '"error":"patch_failed",'; fi
-        printf '"patched_apps":%s,"skipped_apps":%s,"failed_apps":%s,"elapsed_ms":%s,"details":[' \
-            "$PATCHED_APPS" "$SKIPPED_APPS" "$FAILED_APPS" "$((patch_end - patch_start))"
+        patch_lock_json=false
+        [ "$LOCK_META_EMOJI" = 0 ] || patch_lock_json=true
+        patch_duration=$((patch_end - patch_start))
+        printf '"mode":"%s","locked":%s,"patched_apps":%s,"skipped_apps":%s,"failed_apps":%s,"cleaned_junk_dirs":%s,"duration_ms":%s,"elapsed_ms":%s,"details":[' \
+            "$META_PATCH_MODE" "$patch_lock_json" "$PATCHED_APPS" "$SKIPPED_APPS" "$FAILED_APPS" "$CLEANED_JUNK" "$patch_duration" "$patch_duration"
         separator=
-        while read -r detail_package detail_state detail_reason; do
+        while read -r detail_package detail_user detail_state detail_size detail_lock detail_mcs detail_reason; do
             [ -n "$detail_package" ] || continue
-            printf '%s{"package":%s,"state":%s,"reason":%s}' "$separator" \
-                "$(json_string "$detail_package")" "$(json_string "$detail_state")" "$(json_string "$detail_reason")"
+            printf '%s{"package":%s,"user_id":%s,"label":%s,"state":%s,"size_bytes":%s,"locked":%s,"selinux_mcs_ok":%s,"reason":%s}' "$separator" \
+                "$(json_string "$detail_package")" "$(json_string "$detail_user")" \
+                "$(json_string "$(meta_app_label "$detail_package")")" "$(json_string "$detail_state")" \
+                "$detail_size" "$detail_lock" "$detail_mcs" "$(json_string "$detail_reason")"
             separator=,
         done <<DETAILS
 $PATCH_DETAILS

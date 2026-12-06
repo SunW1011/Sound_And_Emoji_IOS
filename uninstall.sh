@@ -10,7 +10,7 @@ watcher_apply 0 || result=1
 dynamic_fonts_apply 0 || result=1
 migrate_legacy
 gms_restore || result=1
-restore_meta_fonts || result=1
+restore_meta_fonts restore || result=1
 nm_snapshot
 if [ "$ENGINE_TYPE" = nomount ] &&
     { [ "$INJECTED_FILES" -gt 0 ] || [ "$RULE_COUNT" -gt 0 ] || [ -z "$RULE_LIST" ]; }; then
